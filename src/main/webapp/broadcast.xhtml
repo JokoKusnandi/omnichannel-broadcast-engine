@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:p="http://primefaces.org/ui">
+
+<h:head>
+    <title>Omnichannel Broadcast Engine</title>
+</h:head>
+
+<h:body>
+
+<h:form id="broadcastForm">
+
+    <!-- Global Messages -->
+    <p:messages id="messages"
+                showDetail="true"
+                closable="true"/>
+
+    <!-- Auto Refresh -->
+    <p:poll interval="2"
+            listener="#{broadcastController.refresh}"
+            update="broadcastTable recipientPanel"
+            process="@this"/>
+
+    <h1>Omnichannel Broadcast Engine</h1>
+
+    <!-- ======================================= -->
+    <!-- CREATE NEW BROADCAST                    -->
+    <!-- ======================================= -->
+
+    <h2>Create New Broadcast</h2>
+
+    <p:panel header="Broadcast Information">
+
+        <p:panelGrid columns="2"
+                     layout="grid"
+                     styleClass="ui-fluid">
+
+            <p:outputLabel for="broadcastName"
+                           value="Broadcast Name"/>
+
+            <p:inputText id="broadcastName"
+                         value="#{broadcastController.broadcastName}"
+                         required="true"
+                         requiredMessage="Broadcast name is required"/>
+
+            <p:outputLabel for="channel"
+                           value="Channel"/>
+
+            <p:selectOneMenu id="channel"
+                             value="#{broadcastController.selectedChannel}"
+                             required="true">
+
+                <f:selectItems
+                    value="#{broadcastController.availableChannels}"
+                    var="channel"
+                    itemLabel="#{channel}"
+                    itemValue="#{channel}"/>
+
+            </p:selectOneMenu>
+
+            <p:outputLabel for="message"
+                           value="Message"/>
+
+            <p:inputTextarea id="message"
+                             value="#{broadcastController.message}"
+                             rows="5"
+                             autoResize="true"
+                             required="true"
+                             requiredMessage="Message is required"/>
+
+        </p:panelGrid>
+
+        <p:commandButton
+            value="Create Broadcast"
+            icon="pi pi-plus"
+            action="#{broadcastController.createBroadcast}"
+            update="@form"
+            process="@form"
+            style="margin-top:15px"/>
+
+    </p:panel>
+
+    <br/>
+
+    <!-- ======================================= -->
+    <!-- ACTIVE CUSTOMERS                        -->
+    <!-- ======================================= -->
+
+    <h2>Active Customers</h2>
+
+    <p:dataTable id="customerTable"
+                 value="#{broadcastController.customers}"
+                 var="customer"
+                 paginator="true"
+                 rows="10"
+                 emptyMessage="No active customers found">
+
+        <p:column headerText="Name">
+            <h:outputText value="#{customer.name}"/>
+        </p:column>
+
+        <p:column headerText="Phone Number">
+            <h:outputText value="#{customer.phoneNumber}"/>
+        </p:column>
+
+        <p:column headerText="Status">
+            <h:outputText value="#{customer.status}"/>
+        </p:column>
+
+    </p:dataTable>
+
+    <br/>
+
+    <!-- ======================================= -->
+    <!-- BROADCAST HISTORY                        -->
+    <!-- ======================================= -->
+
+    <h2>Broadcast History</h2>
+
+    <p:commandButton
+        value="Refresh"
+        icon="pi pi-refresh"
+        action="#{broadcastController.refresh}"
+        update="@form"
+        process="@this"
+        style="margin-bottom:10px"/>
+
+    <p:dataTable id="broadcastTable"
+                 value="#{broadcastController.broadcasts}"
+                 var="broadcast"
+                 paginator="true"
+                 rows="10"
+                 emptyMessage="No broadcasts found">
+
+        <!-- Broadcast Name -->
+        <p:column headerText="Broadcast Name">
+            <h:outputText value="#{broadcast.name}"/>
+        </p:column>
+
+        <!-- Channel -->
+        <p:column headerText="Channel">
+            <h:outputText value="#{broadcast.channel}"/>
+        </p:column>
+
+        <!-- Status -->
+        <p:column headerText="Status">
+
+            <p:tag
+                value="#{broadcast.status.name()}"
+                severity="#{broadcast.status.name() eq 'QUEUED' ? 'warning' :
+                            broadcast.status.name() eq 'PROCESSING' ? 'info' :
+                            broadcast.status.name() eq 'COMPLETED' ? 'success' :
+                            broadcast.status.name() eq 'COMPLETED_WITH_ERRORS' ? 'warning' :
+                            'danger'}"
+            />
+
+        </p:column>
+
+        <!-- Total Recipients -->
+        <p:column headerText="Total Recipients">
+            <h:outputText value="#{broadcast.totalRecipients}"/>
+        </p:column>
+
+        <!-- Sent -->
+        <p:column headerText="Sent">
+            <h:outputText value="#{broadcast.sentCount}"/>
+        </p:column>
+
+        <!-- Failed -->
+        <p:column headerText="Failed">
+            <h:outputText value="#{broadcast.failedCount}"/>
+        </p:column>
+
+        <!-- Actions -->
+        <p:column headerText="Actions">
+
+            <!-- Start Broadcast -->
+            <p:commandButton
+                value="Start Broadcast"
+                icon="pi pi-play"
+                action="#{broadcastController.startBroadcast(broadcast.id)}"
+                process="@this"
+                update="broadcastTable recipientPanel messages"
+                rendered="#{broadcast.status.name() eq 'QUEUED'}"
+                styleClass="ui-button-success"
+                style="margin-right:5px"/>
+
+            <!-- View Recipients -->
+            <p:commandButton
+                value="View Recipients"
+                icon="pi pi-users"
+                action="#{broadcastController.viewRecipients(broadcast.id)}"
+                process="@this"
+                update="recipientPanel messages"
+                styleClass="ui-button-info"/>
+
+        </p:column>
+
+    </p:dataTable>
+
+    <br/>
+
+    <!-- ======================================= -->
+    <!-- BROADCAST RECIPIENTS                     -->
+    <!-- ======================================= -->
+
+    <p:outputPanel id="recipientPanel">
+
+        <h2>Broadcast Recipients</h2>
+
+        <h:panelGroup
+            rendered="#{not empty broadcastController.selectedBroadcastId}">
+
+            <p:panel header="Broadcast Progress">
+
+                <!-- Recipient Statistics -->
+                <p:panelGrid columns="3" layout="grid">
+
+                    <h:panelGroup>
+                        <h:outputText value="Pending: "/>
+                        <h:outputText
+                            value="#{broadcastController.pendingCount}"/>
+                    </h:panelGroup>
+
+                    <h:panelGroup>
+                        <h:outputText value="Sent: "/>
+                        <h:outputText
+                            value="#{broadcastController.sentCount}"/>
+                    </h:panelGroup>
+
+                    <h:panelGroup>
+                        <h:outputText value="Failed: "/>
+                        <h:outputText
+                            value="#{broadcastController.failedCount}"/>
+                    </h:panelGroup>
+
+                </p:panelGrid>
+
+                <br/>
+
+                <!-- Progress Bar -->
+                <p:progressBar
+                    id="broadcastProgress"
+                    value="#{broadcastController.progressPercentage}"
+                    labelTemplate="{value}%"
+                    displayOnly="true"
+                    style="height:25px"/>
+
+                <br/>
+
+                <h:outputText
+                    value="Progress: #{broadcastController.progressPercentage}%"/>
+
+            </p:panel>
+
+            <br/>
+
+            <!-- Recipient Details -->
+            <p:dataTable
+                id="recipientTable"
+                value="#{broadcastController.recipients}"
+                var="recipient"
+                paginator="true"
+                rows="10"
+                emptyMessage="No recipients found">
+
+                <p:column headerText="Customer">
+                    <h:outputText value="#{recipient.customer.name}"/>
+                </p:column>
+
+                <p:column headerText="Phone Number">
+                    <h:outputText
+                        value="#{recipient.customer.phoneNumber}"/>
+                </p:column>
+
+                <p:column headerText="Status">
+
+                    <p:tag
+                        value="#{recipient.status.name()}"
+                        severity="#{recipient.status.name() eq 'SENT' ? 'success' :
+                                    recipient.status.name() eq 'FAILED' ? 'danger' :
+                                    recipient.status.name() eq 'PROCESSING' ? 'info' :
+                                    'warning'}"
+                    />
+
+                </p:column>
+
+                <p:column headerText="Error">
+                    <h:outputText value="#{recipient.errorMessage}"/>
+                </p:column>
+
+            </p:dataTable>
+
+        </h:panelGroup>
+
+    </p:outputPanel>
+
+</h:form>
+
+</h:body>
+</html>

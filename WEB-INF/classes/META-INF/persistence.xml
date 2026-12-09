@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<persistence
+    xmlns="https://jakarta.ee/xml/ns/persistence"
+    version="3.1">
+
+    <persistence-unit
+        name="broadcastPU"
+        transaction-type="JTA">
+
+        <jta-data-source>java:/jdbc/broadcastDS</jta-data-source>
+
+        <properties>
+            <property
+                name="jakarta.persistence.schema-generation.database.action"
+                value="none"/>
+
+            <property
+                name="hibernate.dialect"
+                value="org.hibernate.dialect.PostgreSQLDialect"/>
+
+            <property
+                name="hibernate.show_sql"
+                value="true"/>
+
+            <property
+                name="hibernate.format_sql"
+                value="true"/>
+        </properties>
+
+    </persistence-unit>
+
+</persistence>
